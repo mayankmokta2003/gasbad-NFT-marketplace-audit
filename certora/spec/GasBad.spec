@@ -76,3 +76,38 @@ hook LOG4(uint offset, uint length, bytes32 t1, bytes32 t2, bytes32 t3, bytes32 
 invariant checkMappingEqualsEvent()
 mappingCounter <= eventCounter;
 
+
+// we use this when we want to call same fn from different contracts and in parameter we have method
+
+rule check_callingSameFunctionsResultsSame(method f, method f2) {
+    // 1. call the same fns from NftBad and NftMarketplace 2. compare their getters as they are same
+
+    // but we have to still make seperate methods for both but we want them to be same so we do
+    require(f.selector == f2.selector);
+    // require(gasBadNftMarketplace.getListing.selector == nftMarketplace.getListing.selector);
+    // require(gasBadNftMarketplace.getProceeds.selector == nftMarketplace.getProceeds.selector);
+    address seller;
+    address listingAddr;
+    uint256 tokenId;
+    env e;
+    // as it returns struct and certora is not good as structs which has (price,seller) so we so this
+    // because there are two parmeters in struct price,seller so we make diff assumptions for each one
+    // although we made getListing and getProceeds envfree we still have to pass env e in 1st parameter
+    require(gasBadNftMarketplace.getListing(e,listingAddr,tokenId).price == nftMarketplace.getListing(e,listingAddr,tokenId).price);
+    require(gasBadNftMarketplace.getListing(e,listingAddr,tokenId).seller == nftMarketplace.getListing(e,listingAddr,tokenId).seller);
+    require(gasBadNftMarketplace.getProceeds(e,seller) == nftMarketplace.getProceeds(e,seller));
+
+    
+    calldataarg args;
+    // // but this calls like currentContract.f() but we want to call from our 2 contracts gasBads
+    // f(e,args)
+
+    gasBadNftMarketplace.f(e,args);
+    nftMarketplace.f2(e,args);
+
+
+    assert(gasBadNftMarketplace.getListing(e,listingAddr,tokenId).price == nftMarketplace.getListing(e,listingAddr,tokenId).price);
+    assert(gasBadNftMarketplace.getListing(e,listingAddr,tokenId).seller == nftMarketplace.getListing(e,listingAddr,tokenId).seller);
+    assert(gasBadNftMarketplace.getProceeds(e,seller) == nftMarketplace.getProceeds(e,seller));
+
+}
